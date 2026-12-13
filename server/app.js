@@ -4,51 +4,8 @@ import { connect } from "./db.js";
 import { initialize, demoAccounts, now } from "./seed.js";
 import { authentication, hash, matches } from "./auth.js";
 
-function check(ok, message, status = 400) {
-  if (!ok) throw Object.assign(Error(message), { status });
-}
-function field(value, max = 60, label = "field") {
-  check(
-    typeof value === "string" && value.trim() && value.trim().length <= max,
-    "Enter a valid " + label + " (up to " + max + " characters).",
-  );
-  return value.trim();
-}
-function code(value, max = 32) {
-  const id = field(value, max, "ID").toUpperCase();
-  check(
-    /^[A-Z0-9_-][A-Z0-9_.-]*$/.test(id),
-    "Use letters, numbers, underscores or hyphens. Dots are allowed after the first character.",
-  );
-  return id;
-}
-function number(value, min, max, integer = false) {
-  const n = Number(value);
-  check(
-    ["string", "number"].includes(typeof value) &&
-      String(value).trim() &&
-      Number.isFinite(n) &&
-      n >= min &&
-      n <= max &&
-      (integer ? Number.isInteger(n) : /^\d+(\.\d{1,2})?$/.test(String(value))),
-    "Enter a number between " + min + " and " + max + ".",
-  );
-  return n;
-}
-function date(value, birth = false) {
-  const d = new Date(value);
-  check(
-    typeof value === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-      !isNaN(d) &&
-      d.toISOString().slice(0, 10) === value &&
-      value >= "1900-01-01" &&
-      value <= now().slice(0, 10) &&
-      (!birth || value < now().slice(0, 10)),
-    "Check the date and try again.",
-  );
-  return value;
-}
+import { check, field, code, number, date, applicant } from "./validation.js";
+import { listFees, saveFee, recordPayment } from "./fees.js";
 function email(value) {
   const address = field(value, 150, "email");
   check(
@@ -67,13 +24,6 @@ function password(value) {
     "Use 8–128 characters for your password.",
   );
   return value;
-}
-async function applicant(q, roll) {
-  const [row] = await q("SELECT * FROM applications WHERE roll=? FOR UPDATE", [
-    roll,
-  ]);
-  check(row, "Submit a hostel application first.", 409);
-  return row;
 }
 async function addRoom(q, block, b) {
   await q("INSERT INTO rooms VALUES (?,?,?,?)", [
@@ -283,21 +233,33 @@ export async function createApp(env = process.env) {
     await q("DELETE FROM allocations WHERE roll=?", [code(req.params.roll)]);
     res.json({ ok: true });
   });
-  student.post("/payments", async (req, res) => {
-    const b = req.body,
-      roll = req.user.username;
-    await applicant(q, roll);
-    await q(
-      "INSERT INTO payments (id,roll,amount,receipt,paid_on) VALUES (?,?,?,?,?)",
-      [
-        randomUUID(),
-        roll,
-        number(b.amount, 0.01, 99999999.99),
-        field(b.receipt, 60, "receipt number").toUpperCase(),
-        date(b.paid_on),
-      ],
+
+  api.get("/fees", guard(), async (req, res) => {
+    res.json(
+      await transaction((run) =>
+        listFees(run, req.user.role === "student" ? req.user.username : null),
+      ),
     );
+  });
+  admin.put("/fees/:roll", async (req, res) => {
+    const roll = code(req.params.roll);
+    await transaction((run) => saveFee(run, roll, req.body, req.user.username));
+    res.json({ ok: true });
+  });
+  student.post("/payments", async (req, res) => {
+    await transaction((run) => recordPayment(run, req.user.username, req.body));
     res.status(201).json({ ok: true });
+  });
+  api.get("/payments", guard(), async (req, res) => {
+    const own = req.user.role === "student";
+    res.json(
+      await q(
+        "SELECT p.*,f.study_year FROM payments p LEFT JOIN fee_receipts f ON f.payment_id=p.id" +
+          (own ? " WHERE p.roll=?" : "") +
+          " ORDER BY p.paid_on DESC,p.id",
+        own ? [req.user.username] : [],
+      ),
+    );
   });
   admin.patch("/payments/:id", async (req, res) => {
     const result = await q(
@@ -339,25 +301,18 @@ export async function createApp(env = process.env) {
     check(result.affectedRows, "Request not found.", 404);
     res.json({ ok: true });
   });
-  for (const [table, sort] of [
-    ["payments", "paid_on"],
-    ["maintenance", "submitted_at"],
-  ]) {
-    api.get("/" + table, guard(), async (req, res) => {
-      const own = req.user.role === "student";
-      res.json(
-        await q(
-          "SELECT * FROM " +
-            table +
-            (own ? " WHERE roll=?" : "") +
-            " ORDER BY " +
-            sort +
-            " DESC,id",
-          own ? [req.user.username] : [],
-        ),
-      );
-    });
-  }
+
+  api.get("/maintenance", guard(), async (req, res) => {
+    const own = req.user.role === "student";
+    res.json(
+      await q(
+        "SELECT * FROM maintenance" +
+          (own ? " WHERE roll=?" : "") +
+          " ORDER BY submitted_at DESC,id",
+        own ? [req.user.username] : [],
+      ),
+    );
+  });
   api.get("/notices", guard(), async (req, res) =>
     res.json(await q("SELECT * FROM notices ORDER BY posted_at DESC")),
   );

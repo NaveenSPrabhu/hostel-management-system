@@ -185,6 +185,7 @@ test("new database, applications, allocation, payment, repairs and notices", asy
     409,
   );
   assert.equal((await request("payments", a))[0].status, "Verified");
+  await checkFeeDiscounts(request, admin, a, b);
   await request(
     "admin/notices",
     admin,
@@ -200,3 +201,73 @@ test("new database, applications, allocation, payment, repairs and notices", asy
   await request("admin/hostels/A", admin, "DELETE");
   assert.deepEqual(await request("admin/hostels", admin), []);
 });
+
+async function checkFeeDiscounts(request, admin, a, b) {
+  const result = { cgpa: 9.01, backlogs: 0 };
+  const bill = {
+    study_year: 3,
+    base_fee: 10000.04,
+    discount_percent: 12.5,
+    results: [result, { cgpa: 9.9, backlogs: 0 }],
+  };
+  const save = (changes, status = 200) =>
+    request("admin/fees/ST01", admin, "PUT", { ...bill, ...changes }, status);
+  const read = async () => (await request("fees", a))[0];
+  await request("admin/fees/ST01", a, "PUT", bill, 403);
+  await save({ results: [result] }, 400);
+  await save({ results: [result, { cgpa: 9.99 }] }, 400);
+  await save({ results: [result, { cgpa: 10.01, backlogs: 0 }] }, 400);
+  for (const rate of [0, undefined, -10, 101])
+    await save({ discount_percent: rate }, 400);
+  await save({ study_year: 1, results: [] });
+  assert.equal((await read()).discount, 0);
+  for (const disqualifier of [
+    { cgpa: 9, backlogs: 0 },
+    { cgpa: 8.99, backlogs: 0 },
+    { cgpa: 9.7, backlogs: 1 },
+  ]) {
+    await save({ results: [disqualifier, bill.results[1]] });
+    const fee = await read();
+    assert.equal(fee.eligible, false);
+    assert.equal(fee.payable, bill.base_fee);
+    assert.equal(fee.discount_percent, 0);
+  }
+  await save({});
+  const fee = await read();
+  assert.equal(fee.eligible, true);
+  assert.equal(fee.discount, 1250.01);
+  assert.equal(fee.payable, 8750.03);
+  assert.equal(fee.available, 8750.03);
+  assert.deepEqual(await request("fees", b), []);
+  const receipt = { paid_on: "2024-02-02", amount: 8750.03, receipt: "fee-1" };
+  const pay = (changes, status = 201) =>
+    request(
+      "student/payments",
+      a,
+      "POST",
+      { study_year: 3, ...receipt, ...changes },
+      status,
+    );
+  await pay({ study_year: undefined }, 400);
+  await pay({ amount: 8750.04 }, 409);
+  await pay({});
+  await save({ discount_percent: 25 }, 409);
+  assert.equal((await read()).available, 0);
+  await pay({ amount: 1, receipt: "duplicate" }, 409);
+  const review = async (status) => {
+    const pending = (await request("payments", admin)).find(
+      (p) => p.status === "Pending",
+    );
+    assert.equal(pending.study_year, 3);
+    await request("admin/payments/" + pending.id, admin, "PATCH", { status });
+  };
+  await review("Rejected");
+  assert.equal((await read()).available, 8750.03);
+  await pay({ receipt: "fee-2", amount: 5000 });
+  await review("Verified");
+  assert.equal((await read()).available, 3750.03);
+  await pay({ receipt: "fee-3", amount: 3750.03 });
+  await review("Verified");
+  assert.equal((await read()).paid, 8750.03);
+  await save({ discount_percent: 20 }, 409);
+}

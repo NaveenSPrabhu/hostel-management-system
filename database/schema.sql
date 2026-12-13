@@ -56,6 +56,36 @@ CREATE TABLE IF NOT EXISTS payments (
  FOREIGN KEY (reviewer) REFERENCES users(username)
 );
 
+CREATE TABLE IF NOT EXISTS hostel_fees (
+ roll VARCHAR(32) NOT NULL,
+ study_year INT NOT NULL CHECK (study_year >= 1),
+ base_fee DECIMAL(10,2) NOT NULL CHECK (base_fee > 0),
+ discount_percent DECIMAL(5,2) NOT NULL CHECK (discount_percent BETWEEN 0 AND 100),
+ assessed_by VARCHAR(32) NOT NULL,
+ PRIMARY KEY (roll,study_year),
+ FOREIGN KEY (roll) REFERENCES applications(roll),
+ FOREIGN KEY (assessed_by) REFERENCES users(username)
+);
+
+CREATE TABLE IF NOT EXISTS fee_results (
+ roll VARCHAR(32) NOT NULL,
+ study_year INT NOT NULL,
+ completed_year INT NOT NULL,
+ cgpa DECIMAL(4,2) NOT NULL CHECK (cgpa BETWEEN 0 AND 10),
+ backlogs INT NOT NULL CHECK (backlogs >= 0),
+ PRIMARY KEY (roll,study_year,completed_year),
+ CHECK (completed_year >= 1 AND completed_year < study_year),
+ FOREIGN KEY (roll,study_year) REFERENCES hostel_fees(roll,study_year)
+);
+
+CREATE TABLE IF NOT EXISTS fee_receipts (
+ payment_id CHAR(36) PRIMARY KEY,
+ roll VARCHAR(32) NOT NULL,
+ study_year INT NOT NULL,
+ FOREIGN KEY (payment_id) REFERENCES payments(id),
+ FOREIGN KEY (roll,study_year) REFERENCES hostel_fees(roll,study_year)
+);
+
 CREATE TABLE IF NOT EXISTS maintenance (
  id CHAR(36) PRIMARY KEY,
  roll VARCHAR(32) NOT NULL,

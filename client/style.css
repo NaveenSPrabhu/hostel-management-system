@@ -519,6 +519,51 @@ dt {
 dd {
   margin: 5px 0;
 }
+.fees {
+  margin-bottom: 32px;
+}
+.fee-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+.fee-hint {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 10px 0;
+}
+.fee-preview {
+  padding: 15px;
+  border-radius: 8px;
+  background: #f2efff;
+  color: #351a9e;
+  line-height: 1.65;
+}
+.fee-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px 10%;
+  margin: 24px 0;
+}
+.fee-summary dd {
+  font-size: 19px;
+  font-weight: 500;
+}
+.fee-summary div:last-child dd {
+  color: var(--purple);
+}
+.fees summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-size: 14px;
+}
+.fee-balance {
+  line-height: 1.6;
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 14px;
+}
 .badge {
   display: inline-block;
   padding: 6px 11px;

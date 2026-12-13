@@ -30,8 +30,17 @@ The demo stays on the local machine and stores changes in `data/hostel.sqlite`. 
 2. Sign in as admin in a separate tab. Open **Applied Student List**, search by name or roll number, and sort by CGPA or birth date. Click **Allocate** to choose a compatible room. Click an assigned room to move or release a student.
 3. In **Hostel Info**, select **Manage** to check capacity and add rooms. **Add Hostel** creates a block with its first room. **Remove Hostel** only removes empty blocks.
 4. Refresh the student profile. The assigned room, caretaker and address appear. Use **Maintenance** to submit a repair request. Administrators can reply and change the status.
-5. Students enter receipts for fees already paid. Admins verify or reject each receipt under **Fee Payments**. Only verified amounts count toward the total. The app does not process money.
+5. In **Fee Payments**, set the student's annual fee and review receipts. Only verified amounts count toward the total. The app records payments made outside the system.
 6. Admins can post or remove announcements. Students read them under **Notices**.
+
+## Merit discount on hostel fees
+
+1. Sign in as admin and open **Fee Payments → Set hostel fee**. Select a student and the year being billed, then enter the original fee.
+2. Enter the verified CGPA and backlog count for every completed year. For a Year 3 fee, enter Year 1 and Year 2 results. The CGPA on the student’s application is self-reported and does not determine this discount.
+3. If **every completed year has CGPA above 9.00 and zero backlogs**, choose the percentage for this student and year. There is no preset rate. A CGPA of exactly 9.00 or any backlog makes the student ineligible. First-year students pay the full fee because they have no completed year.
+4. Check the preview and save. Students see the original fee, discount, payable amount and academic results in **Fee Payments**. A receipt can cover part or all of the available balance.
+
+Pending receipts reserve their amounts until reviewed. Rejecting a receipt releases its amount. A fee with pending or verified receipts is locked against edits. Existing receipts recorded without a fee year remain in the payment history and are not deducted from new annual fees.
 
 <details>
 <summary>View student and administrator screens</summary>
@@ -40,6 +49,7 @@ The demo stays on the local machine and stores changes in `data/hostel.sqlite`. 
 ![Student application](docs/application.png)
 ![Application list and allocation controls](docs/applications.png)
 ![Hostel inventory](docs/hostels.png)
+![Example of a student’s annual fee with a discretionary merit discount](docs/fees.png)
 
 </details>
 
@@ -71,6 +81,10 @@ erDiagram
     APPLICATIONS ||--o| ALLOCATIONS : receives
     ROOMS ||--o{ ALLOCATIONS : accommodates
     APPLICATIONS ||--o{ PAYMENTS : records
+    APPLICATIONS ||--o{ HOSTEL_FEES : receives
+    HOSTEL_FEES ||--o{ FEE_RESULTS : documents
+    HOSTEL_FEES ||--o{ FEE_RECEIPTS : tracks
+    PAYMENTS ||--o| FEE_RECEIPTS : covers
     APPLICATIONS ||--o{ MAINTENANCE : requests
 ```
 

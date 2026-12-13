@@ -11,12 +11,11 @@ import {
   today,
 } from "./shared";
 
-const money = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-});
+import { Fees, money } from "./Fees";
 export function Payments({ admin }) {
-  const [rows, refresh, waiting] = useData("payments");
+  const [rows, reloadPayments, waiting] = useData("payments");
+  const [fees, reloadFees, loadingFees] = useData("fees");
+  const refresh = () => Promise.all([reloadPayments(), reloadFees()]);
   const [adding, show] = useState(false);
   const { run, busy, error } = useAction();
   const review = (id, status) =>
@@ -24,9 +23,10 @@ export function Payments({ admin }) {
       await api("admin/payments/" + id, "PATCH", { status });
       await refresh();
     });
-  if (waiting) return waiting;
+  if (waiting || loadingFees) return waiting || loadingFees;
   return (
     <>
+      <Fees admin={admin} fees={fees} refresh={refresh} submit={show} />
       <header>
         <h3>
           Verified total ·{" "}
@@ -38,8 +38,8 @@ export function Payments({ admin }) {
             ),
           )}
         </h3>
-        {!admin && (
-          <button className="primary" onClick={() => show(true)}>
+        {!admin && !fees.length && (
+          <button className="primary" onClick={() => show({})}>
             Submit receipt
           </button>
         )}
@@ -47,11 +47,20 @@ export function Payments({ admin }) {
       {error}
       {rows.length ? (
         <Table
-          head={["Roll No", "Date", "Amount", "Receipt", "Status", "Review"]}
+          head={[
+            "Roll No",
+            "Year",
+            "Date",
+            "Amount",
+            "Receipt",
+            "Status",
+            "Review",
+          ]}
         >
           {rows.map((p) => (
             <tr key={p.id}>
               <td>{p.roll}</td>
+              <td>{p.study_year ?? "—"}</td>
               <td>{p.paid_on}</td>
               <td>{money.format(p.amount)}</td>
               <td>{p.receipt}</td>
@@ -93,7 +102,10 @@ export function Payments({ admin }) {
           </p>
           <Form
             save={async (v) => {
-              await api("student/payments", "POST", v);
+              await api("student/payments", "POST", {
+                ...v,
+                study_year: adding.study_year,
+              });
               show(false);
               await refresh();
             }}
@@ -107,11 +119,16 @@ export function Payments({ admin }) {
             />
             <Field
               name="amount"
-              label="Amount (₹)"
+              label={
+                adding.study_year
+                  ? "Year " + adding.study_year + " amount paid (₹)"
+                  : "Amount (₹)"
+              }
               type="number"
               step="0.01"
               min="0.01"
-              max="99999999.99"
+              max={adding.available ?? 99999999.99}
+              defaultValue={adding.available}
             />
             <Field
               name="receipt"
