@@ -1,14 +1,22 @@
 # Hostel Management System
 
-A DBMS mini project for hostel applications, room allocation and resident services. Rebuilt from a project report using React, Express, Node.js and MySQL. A local SQLite demo includes eight fictional students and eight hostel blocks.
+[![Build and database tests](https://github.com/NaveenSPrabhu/hostel-management-system/actions/workflows/test.yml/badge.svg)](https://github.com/NaveenSPrabhu/hostel-management-system/actions/workflows/test.yml)
+
+Students can apply for a room, check their hostel fees and request repairs. Administrators can allocate beds, award merit discounts, verify receipts and post notices.
+
+This DBMS mini project uses **React**, **Node.js**, **Express** and **MySQL**. The **SQLite** demo includes eight fictional students and eight hostel blocks.
+
+[Quick start](#run-locally) · [Merit discounts](#merit-discount-on-hostel-fees) · [MySQL setup](#mysql-setup) · [Database design](#database-design) · [Tests](#development-and-tests)
 
 ![Hostel management landing page](docs/home.png)
 
 ## Run locally
 
-Use Node.js 22.13 or newer with npm. From the project folder, run
+Use Node.js 22.13 or newer with npm. Clone the repository and start the demo.
 
 ```sh
+git clone https://github.com/NaveenSPrabhu/hostel-management-system.git
+cd hostel-management-system
 npm ci
 npm start
 ```
