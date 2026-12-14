@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import mysql from "mysql2/promise";
 
 const schema = new URL("../database/schema.sql", import.meta.url);
@@ -51,6 +51,9 @@ function mysqlStore(env) {
     user: env.MYSQL_USERNAME,
     password: env.MYSQL_PASSWORD,
     database: env.MYSQL_DATABASE,
+    serverPublicKey: env.MYSQL_SERVER_PUBLIC_KEY_FILE
+      ? readFileSync(env.MYSQL_SERVER_PUBLIC_KEY_FILE, "utf8")
+      : undefined,
     dateStrings: true,
     decimalNumbers: true,
     charset: "utf8mb4",

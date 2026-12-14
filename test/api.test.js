@@ -64,6 +64,7 @@ test("new database, applications, allocation, payment, repairs and notices", asy
           MYSQL_DATABASE: "hms_test",
           MYSQL_USERNAME: "hms_test",
           MYSQL_PASSWORD: mysql,
+          MYSQL_SERVER_PUBLIC_KEY_FILE: process.env.MYSQL_SERVER_PUBLIC_KEY_FILE,
         }
       : {}),
     DEMO: "false",

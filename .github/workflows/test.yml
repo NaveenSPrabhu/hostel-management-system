@@ -33,7 +33,10 @@ jobs:
       - run: npm run build
       - name: Run SQLite tests
         run: npm test
+      - name: Read the test database public key
+        run: docker exec "${{ job.services.mysql.id }}" cat /var/lib/mysql/public_key.pem > "$RUNNER_TEMP/mysql-public.pem"
       - name: Test application workflow on MySQL
         run: npm test
         env:
           HMS_TEST_MYSQL_PASSWORD: ephemeral-test-password
+          MYSQL_SERVER_PUBLIC_KEY_FILE: ${{ runner.temp }}/mysql-public.pem

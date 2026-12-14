@@ -72,7 +72,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON hostel.* TO 'hostel_
 ```
 
 1. Copy `.env.example` to `.env` in the project root. In PowerShell use `Copy-Item .env.example .env`.
-2. Set the MySQL connection fields and a unique 10–128 character `ADMIN_PASSWORD`. Generate `JWT_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and paste the result into `.env`.
+2. Set the MySQL connection fields. For a local MySQL 8.4 server, set `MYSQL_SERVER_PUBLIC_KEY_FILE` to the absolute path of `public_key.pem` in the server data directory. You can find the directory with `SELECT @@datadir;` in MySQL. Use a unique 10–128 character `ADMIN_PASSWORD`. Generate `JWT_SECRET` with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and paste the result into `.env`.
 3. Restart with `npm start`. The server creates tables from [schema.sql](database/schema.sql) and initializes the first administrator. Changing the bootstrap password later does not update an existing account. MySQL starts without demo accounts or SQLite records.
 4. Sign in as the configured administrator and add a block. Choose **Student → Sign up** to create a student account.
 
